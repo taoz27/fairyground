@@ -2353,6 +2353,49 @@
                   if (msg[0] == "UPDATE_DATA") {
                     fge.GetEngineList((data) => {
                       engine_list = data;
+                      const nativeEngine = data.find(
+                        (e) => e.id === "Fairy-Stockfish (Native)",
+                      );
+                      if (nativeEngine) {
+                        const autoLoad = (color, targetProp, infoId) => {
+                          if (!fge[targetProp]) {
+                            const eng = new fge.Engine(
+                              nativeEngine.id,
+                              nativeEngine.path,
+                              nativeEngine.working_directory,
+                              nativeEngine.protocol,
+                              nativeEngine.options,
+                              color,
+                              fge.load_engine_timeout,
+                              fge.ws,
+                            );
+                            fge[targetProp] = eng;
+                            eng.Load(
+                              (name, author) => {
+                                const infoEl = document.getElementById(infoId);
+                                if (infoEl) {
+                                  infoEl.innerText = `${color} Engine → ID: ${nativeEngine.id} Name: ${name} Author: ${author}`;
+                                }
+                                const initBtn = document.getElementById(
+                                  "binengineoutputinit",
+                                );
+                                if (initBtn) {
+                                  initBtn.click();
+                                }
+                                m.redraw();
+                              },
+                              () => {},
+                            );
+                          }
+                        };
+                        autoLoad("WHITE", "first_engine", "whiteengineinfo");
+                        autoLoad("BLACK", "second_engine", "blackengineinfo");
+                        autoLoad(
+                          "ANALYSIS",
+                          "analysis_engine",
+                          "analysisengineinfo",
+                        );
+                      }
                     }, fge.ws);
                     console.log(engine_list);
                   }
@@ -6165,7 +6208,9 @@
               engine_limit_black = limit;
             }
             // External engines read their limits from these inputs.
-            const external = game.player == "ext";
+            const external =
+              game.player == "ext" ||
+              (game.player == "fsf" && fge.WebSocketStatus == "CONNECTED");
             ["depth", "movetime", "nodes"].forEach((type) => {
               const input = document.getElementById(`${side}${type}`);
               if (input) {
