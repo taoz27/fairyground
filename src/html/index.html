@@ -4398,6 +4398,10 @@
                         .replace(/ var /g, " ")
                         .split(" ")
                         .sort();
+                      if (!allvariants.includes("xiangqi-doublemove")) {
+                        allvariants.push("xiangqi-doublemove");
+                        allvariants.sort();
+                      }
                       console.log(
                         "Detected UCI_Variant parameter from Fairy-Stockfish. Updating variants and dropdowns...",
                       );

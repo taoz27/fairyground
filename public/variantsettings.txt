@@ -135,6 +135,7 @@ gethenian|Shogi Variants|Gethenian Shogi|A Kyoto Shogi variant with a left/right
 
 # Xiangqi Variants: Variants based on Xiangqi
 xiangqi|Xiangqi Variants|Xiangqi|Chinese Chess, one of the oldest and most played board games in the world.|https://en.wikipedia.org/wiki/Xiangqi
+xiangqi-doublemove|Xiangqi Variants|Xiangqi Double-Move|Red starts with King, Advisors, Elephants, and 5 Soldiers, and moves twice per turn (2nd move must be a Soldier).|
 manchu|Xiangqi Variants|Manchu Xiangqi|Xiangqi variant where one side has a chariot that can also move as a cannon or horse.|https://en.wikipedia.org/wiki/Manchu_chess
 minixiangqi|Xiangqi Variants|Mini Xiangqi|Compact version of Xiangqi played on a 7×7 board without a river.|http://mlwi.magix.net/bg/minixiangqi.htm
 xiangqihouse|Xiangqi Variants|Xiangqi House|Hybrid variant of Xiangqi and Crazyhouse.|
