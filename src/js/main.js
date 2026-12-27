@@ -4803,8 +4803,8 @@ new Module().then((loadedModule) => {
       return;
     }
     const passmove = {
-      orig: moves[0].match(/[a-z]+[0-9]+/g)[0],
-      dest: moves[0].match(/[a-z]+[0-9]+/g)[1],
+      orig: convertSquareToChessgroundXKey(moves[0].match(/[a-z]+[0-9]+/g)[0]),
+      dest: convertSquareToChessgroundXKey(moves[0].match(/[a-z]+[0-9]+/g)[1]),
     };
     if (passmove.orig == null || passmove.dest == null) {
       return;
@@ -7206,9 +7206,18 @@ function updateChessground(showresult) {
   const boardfenvallist = boardfenval.split(" ");
   currentBoardFen.textContent = boardfenval;
 
-  if (boardfenvallist.length == 7) {
+  if (boardfenvallist.length == 7 && boardfenvallist[4].includes("+")) {
     const checknums = boardfenvallist[4].split("+");
     pcheckCounts.textContent = `First mover remaining checks: ${checknums[1]} ·········· Second mover remaining checks: ${checknums[0]}`;
+    pcheckCounts.hidden = false;
+  } else if (
+    boardfenvallist.length == 7 &&
+    (boardfenvallist[4] === "p1" || boardfenvallist[4] === "p2")
+  ) {
+    pcheckCounts.textContent =
+      boardfenvallist[4] === "p1"
+        ? "Red double-move: preparing step 2..."
+        : "Red double-move: Step 2 (Soldier move required)";
     pcheckCounts.hidden = false;
   } else {
     pcheckCounts.textContent = "";
@@ -7228,6 +7237,31 @@ function updateChessground(showresult) {
   //if (labelPgn) labelPgn.innerText = getPgn(board);
 
   if (labelStm) labelStm.innerText = getColorOrUndefined(board);
+
+  if (
+    showresult &&
+    !isBoardSetup.checked &&
+    !isAnalysis.checked &&
+    board.variant() === "xiangqi-doublemove" &&
+    !(board.turn() ? playWhite.checked : playBlack.checked)
+  ) {
+    const legalStr = board.legalMoves().trim();
+    if (legalStr !== "" && !legalStr.includes(" ")) {
+      const sqs = legalStr.match(/[a-z]+[0-9]+/g);
+      if (sqs && sqs.length === 2 && sqs[0] === sqs[1]) {
+        setTimeout(() => {
+          if (
+            !isBoardSetup.checked &&
+            !isAnalysis.checked &&
+            board.variant() === "xiangqi-doublemove" &&
+            board.legalMoves().trim() === legalStr
+          ) {
+            buttonPassMove.click();
+          }
+        }, 50);
+      }
+    }
+  }
 
   if (
     dropdownVisualEffect.value == "<DISABLED>" ||

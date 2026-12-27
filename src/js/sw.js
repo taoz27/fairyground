@@ -7,7 +7,7 @@
  *    piece and board graphics): cache first, updated in the background.
  * Cross-origin requests (fonts) are left to the browser.
  */
-const CACHE_NAME = "fairyground-v1";
+const CACHE_NAME = "fairyground-v2";
 const PRECACHE = [
   "./",
   "./index.html",
