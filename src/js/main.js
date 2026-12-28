@@ -4004,7 +4004,20 @@ new Module().then((loadedModule) => {
   };
 
   buttonUndo.onclick = function () {
+    const cutMove =
+      gametree.CurrentMove &&
+      gametree.CurrentMove.Move &&
+      gametree.CurrentMove.Move.Move;
     gametree.CutCurrentMove();
+    if (
+      board.variant() === "xiangqi-doublemove" &&
+      typeof cutMove === "string"
+    ) {
+      const sqs = cutMove.match(/[a-z]+[0-9]+/g);
+      if (sqs && sqs.length === 2 && sqs[0] === sqs[1]) {
+        gametree.CutCurrentMove();
+      }
+    }
     gametree.ClearHistory();
     textFen.value = gametree.OriginalFEN;
     textMoves.value = gametree.GetMoveListOfMove(gametree.CurrentMove);
@@ -7241,7 +7254,6 @@ function updateChessground(showresult) {
   if (
     showresult &&
     !isBoardSetup.checked &&
-    !isAnalysis.checked &&
     board.variant() === "xiangqi-doublemove" &&
     !(board.turn() ? playWhite.checked : playBlack.checked)
   ) {
@@ -7252,7 +7264,6 @@ function updateChessground(showresult) {
         setTimeout(() => {
           if (
             !isBoardSetup.checked &&
-            !isAnalysis.checked &&
             board.variant() === "xiangqi-doublemove" &&
             board.legalMoves().trim() === legalStr
           ) {
