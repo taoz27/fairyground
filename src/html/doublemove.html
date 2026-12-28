@@ -1,0 +1,284 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Xiangqi Double-Move — Fairy-Stockfish</title>
+    <link rel="stylesheet" href="./assets/chessground.css" />
+    <link rel="stylesheet" href="./assets/theme-board-xiangqiboard.css" />
+    <link rel="stylesheet" href="./assets/theme-piece-x2dhanzi.css" />
+    <style>
+      :root {
+        --bg: #14171c;
+        --panel: #1e232b;
+        --border: #2e3542;
+        --text: #e8ecf2;
+        --muted: #98a2b3;
+        --accent: #3b82f6;
+        --red: #ef4444;
+        --amber: #f59e0b;
+        --green: #22c55e;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        min-height: 100vh;
+        background: var(--bg);
+        color: var(--text);
+        font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        padding: 16px;
+      }
+      header {
+        width: 100%;
+        max-width: 1040px;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        margin-bottom: 16px;
+      }
+      .title-group h1 {
+        margin: 0;
+        font-size: 1.25rem;
+        font-weight: 700;
+      }
+      .title-group p {
+        margin: 2px 0 0;
+        font-size: 0.85rem;
+        color: var(--muted);
+      }
+      .header-right {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+      .badge {
+        padding: 4px 10px;
+        border-radius: 999px;
+        font-size: 0.78rem;
+        font-weight: 600;
+        border: 1px solid var(--border);
+        background: var(--panel);
+      }
+      .badge-ok {
+        color: var(--green);
+        border-color: rgba(34, 197, 94, 0.4);
+      }
+      .badge-warn {
+        color: var(--amber);
+        border-color: rgba(245, 158, 11, 0.4);
+      }
+      a.nav-link {
+        color: var(--muted);
+        text-decoration: none;
+        font-size: 0.85rem;
+        padding: 6px 10px;
+        border-radius: 8px;
+        border: 1px solid var(--border);
+      }
+      a.nav-link:hover {
+        color: var(--text);
+        border-color: var(--muted);
+      }
+      .layout {
+        width: 100%;
+        max-width: 1040px;
+        display: grid;
+        grid-template-columns: minmax(320px, 580px) minmax(260px, 1fr);
+        gap: 20px;
+        align-items: start;
+      }
+      @media (max-width: 860px) {
+        .layout {
+          grid-template-columns: 1fr;
+        }
+      }
+      .board-wrap {
+        width: 100%;
+        aspect-ratio: 9 / 10;
+        background: var(--panel);
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        padding: 10px;
+        display: flex;
+      }
+      .cg-container {
+        width: 100%;
+        height: 100%;
+        position: relative;
+      }
+      .cg-wrap {
+        width: 100%;
+        height: 100%;
+      }
+      .sidebar {
+        background: var(--panel);
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        padding: 16px;
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+      }
+      .mode-group {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 8px;
+      }
+      button,
+      select {
+        font: inherit;
+        color: var(--text);
+        background: #282f3b;
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        padding: 8px 10px;
+        cursor: pointer;
+        transition: background 0.15s, border-color 0.15s;
+      }
+      button:hover:not(:disabled) {
+        background: #323b4a;
+      }
+      button:disabled {
+        opacity: 0.45;
+        cursor: not-allowed;
+      }
+      button.active {
+        background: var(--accent);
+        border-color: var(--accent);
+        color: #fff;
+        font-weight: 600;
+      }
+      .status-card {
+        background: #171b22;
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        padding: 12px;
+      }
+      .status-text {
+        font-size: 1rem;
+        font-weight: 700;
+      }
+      .status-red {
+        color: #fca5a5;
+      }
+      .status-step2 {
+        color: var(--amber);
+      }
+      .status-black {
+        color: #93c5fd;
+      }
+      .status-end {
+        color: var(--green);
+      }
+      .substatus-text {
+        margin-top: 4px;
+        font-size: 0.82rem;
+        color: var(--muted);
+      }
+      .controls {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        align-items: center;
+      }
+      .controls label {
+        font-size: 0.85rem;
+        color: var(--muted);
+      }
+      .move-list {
+        height: 240px;
+        overflow-y: auto;
+        background: #171b22;
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        padding: 8px 10px;
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-size: 0.85rem;
+      }
+      .move-row {
+        display: grid;
+        grid-template-columns: 34px 1fr 1fr;
+        gap: 8px;
+        padding: 3px 0;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.04);
+      }
+      .move-num {
+        color: var(--muted);
+      }
+      .move-red {
+        color: #fca5a5;
+      }
+      .move-black {
+        color: #93c5fd;
+      }
+      .fen-box {
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-size: 0.72rem;
+        color: var(--muted);
+        word-break: break-all;
+        background: #171b22;
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        padding: 8px;
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <div class="title-group">
+        <h1>Xiangqi Double-Move</h1>
+        <p>Red moves twice per turn (2nd move must be a Soldier) vs standard Black Xiangqi</p>
+      </div>
+      <div class="header-right">
+        <span id="engine-status" class="badge badge-warn">Connecting Engine...</span>
+        <a class="nav-link" href="./index.html">Full Playground</a>
+      </div>
+    </header>
+
+    <main class="layout">
+      <div class="board-wrap x2dhanzi">
+        <div class="cg-container xiangqiboard board9x10">
+          <div id="board" class="cg-wrap"></div>
+        </div>
+      </div>
+
+      <section class="sidebar">
+        <div class="mode-group">
+          <button type="button" data-mode="you-vs-you">You vs You</button>
+          <button type="button" data-mode="you-vs-bot" class="active">You vs Bot</button>
+          <button type="button" data-mode="bot-vs-you">Bot vs You</button>
+        </div>
+
+        <div class="status-card">
+          <div id="status-text" class="status-text">Loading...</div>
+          <div id="substatus-text" class="substatus-text"></div>
+        </div>
+
+        <div class="controls">
+          <button type="button" id="btn-new-game">New Game</button>
+          <button type="button" id="btn-undo" disabled>Undo</button>
+          <button type="button" id="btn-flip">Flip</button>
+          <label for="think-time">Bot:</label>
+          <select id="think-time">
+            <option value="500">0.5s</option>
+            <option value="1000" selected>1.0s</option>
+            <option value="2000">2.0s</option>
+            <option value="3000">3.0s</option>
+          </select>
+        </div>
+
+        <div id="move-list" class="move-list"></div>
+        <div id="fen-text" class="fen-box"></div>
+      </section>
+    </main>
+
+    <script src="./lib/doublemove.js"></script>
+  </body>
+</html>

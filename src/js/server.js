@@ -61,7 +61,8 @@ app.use(function (req, res, next) {
   } else if (
     req.path == "" ||
     req.path == "/" ||
-    req.path == OutputDirectoryRoot
+    req.path == OutputDirectoryRoot ||
+    req.path == "/doublemove"
   ) {
     res.setHeader("Cross-Origin-Opener-Policy", "same-origin");
     res.setHeader("Cross-Origin-Embedder-Policy", "require-corp");
@@ -184,6 +185,11 @@ app.use(OutputDirectory, express.static(OutputDirectory.slice(1)));
 app.all("/", function (req, res) {
   console.log("[HTTP Server] Redirect to index page.");
   res.redirect(`${OutputDirectory}/index.html`);
+});
+
+app.all("/doublemove", function (req, res) {
+  console.log("[HTTP Server] Redirect to doublemove page.");
+  res.redirect(`${OutputDirectory}/doublemove.html`);
 });
 
 app.all(OutputDirectoryRoot, function (req, res) {
