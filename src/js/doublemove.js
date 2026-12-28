@@ -21,6 +21,92 @@ const RANKS = [
   "@",
 ];
 
+const I18N = {
+  zh: {
+    title: "五个兵双步象棋",
+    subtitle: "红方仅帅仕相五兵、每回合走两步（第二步走兵）vs 黑方标准象棋",
+    modeYouVsYou: "双人对弈 (You vs You)",
+    modeYouVsBot: "人机 · 执红先手 (You vs Bot)",
+    modeBotVsYou: "人机 · 执黑后手 (Bot vs You)",
+    newGame: "新对局",
+    undo: "悔棋",
+    flip: "翻转棋盘",
+    botTime: "思考时间：",
+    engineLoading: "正在加载本地引擎 (WASM)...",
+    engineReady: "本地引擎就绪 (WASM)",
+    engineError: "本地引擎加载失败",
+    statusLoading: "加载中...",
+    statusOverRed: "对局结束 — 红方胜！",
+    statusOverBlack: "对局结束 — 黑方胜！",
+    statusOverDraw: "对局结束 — 和棋",
+    resultLabel: "结果：",
+    statusP1: "红方双步：正在进入第二步...",
+    subP1: "黑方强制停着过渡",
+    statusRedStep2Bot: "红方 AI 思考中 — 第二步（只能走兵）...",
+    statusRedStep2Human: "红方回合 — 第二步（只能走兵）",
+    subStep2: "第二步必须走兵（同一兵可连走两步）",
+    statusRedStep1Bot: "红方 AI 思考中 — 第一步...",
+    statusRedStep1Human: "红方回合 — 第一步（任意棋子）",
+    subStep1: "先走任意己方棋子，再走一步兵",
+    statusBlackBot: "黑方 AI 思考中...",
+    statusBlackHuman: "黑方回合",
+    subBlack: "标准中国象棋走法",
+    rulesTitle: "规则说明",
+    rulesList: [
+      "<strong>双方兵力：</strong>红方只有「帅、双士、双相、五个兵」；黑方为标准中国象棋完整开局（车马炮相士将卒）。",
+      "<strong>红方双步：</strong>红方每回合走 2 步。第一步可走任意己方棋子；第二步<strong>只能走兵</strong>（同一个兵可以连走两步）。",
+      "<strong>短时被将/对脸：</strong>红方走完第一步后，允许短暂处于被将军或帅将对脸状态，只要第二步走兵能够解除即可。",
+      "<strong>无兵或无合法兵着：</strong>若红方已无兵，或有兵但没有任何合法兵着（且未被将军），则跳过第二步直接轮到黑方。",
+      "<strong>胜负判定：</strong>红方走完第二步后再判定胜负；困毙（无合法着法）判负，三次重复局面判和。",
+    ],
+  },
+  en: {
+    title: "Five-Soldier Double-Move Xiangqi",
+    subtitle:
+      "Red (King, Advisors, Elephants, 5 Soldiers) moves twice per turn vs standard Black Xiangqi",
+    modeYouVsYou: "You vs You",
+    modeYouVsBot: "You vs Bot",
+    modeBotVsYou: "Bot vs You",
+    newGame: "New Game",
+    undo: "Undo",
+    flip: "Flip",
+    botTime: "Bot:",
+    engineLoading: "Loading Local Engine (WASM)...",
+    engineReady: "Local Bot Ready (WASM)",
+    engineError: "Local Engine Error",
+    statusLoading: "Loading...",
+    statusOverRed: "Game Over — Red Wins!",
+    statusOverBlack: "Game Over — Black Wins!",
+    statusOverDraw: "Game Over — Draw",
+    resultLabel: "Result: ",
+    statusP1: "Red Double-Move: Advancing to Step 2...",
+    subP1: "Black mandatory pass",
+    statusRedStep2Bot: "Red Bot Thinking — Step 2 (Soldier only)...",
+    statusRedStep2Human: "Red's Turn — Step 2 (Soldier only)",
+    subStep2: "Second move must be a Soldier (same Soldier may move twice)",
+    statusRedStep1Bot: "Red Bot Thinking — Step 1...",
+    statusRedStep1Human: "Red's Turn — Step 1 (Any piece)",
+    subStep1: "Move any Red piece, then move a Soldier",
+    statusBlackBot: "Black Bot Thinking...",
+    statusBlackHuman: "Black's Turn",
+    subBlack: "Standard Xiangqi move",
+    rulesTitle: "Game Rules",
+    rulesList: [
+      "<strong>Starting Army:</strong> Red starts with only King, 2 Advisors, 2 Elephants, and 5 Soldiers; Black starts with a full standard Xiangqi army.",
+      "<strong>Red Double-Move:</strong> Red makes 2 moves per turn. Step 1 can move any Red piece; Step 2 <strong>must move a Soldier</strong> (the same Soldier may move twice).",
+      "<strong>Temporary Check / Flying General:</strong> Red may remain in check or facing the opposing General after Step 1, provided Step 2 resolves it.",
+      "<strong>No Soldiers / No Legal Soldier Moves:</strong> If Red has no Soldiers left, or has Soldiers with no legal moves (and is not in check), Step 2 is skipped.",
+      "<strong>Win / Loss:</strong> Adjudicated after Red completes Step 2. Stalemate (no legal moves) is a loss; 3-fold repetition is a draw.",
+    ],
+  },
+};
+
+let lang = "zh";
+
+function t(key) {
+  return (I18N[lang] && I18N[lang][key]) || I18N.zh[key] || key;
+}
+
 function toCgKey(sq) {
   return sq.charAt(0) + RANKS[parseInt(sq.substring(1), 10) - 1];
 }
@@ -79,27 +165,29 @@ let botMoveTime = 1000;
 let moveHistory = []; // { uci, san, phaseBefore }
 let gameGeneration = 0;
 
-// WebSocket native engine state
-let ws = null;
-let wsReady = false;
+// Web Worker WASM search state
+let worker = null;
 let botReady = false;
 let botThinking = false;
-let engineId = "Fairy-Stockfish (Native)";
-let engineCmd = "/usr/local/bin/stockfish";
-let engineWd = "/app";
-let engineOptions = [{ name: "VariantPath", current: "/app/variants.ini" }];
-let stdoutBuf = "";
+let searchSeq = 0;
+let activeSearchId = 0;
 
 const elBoard = document.getElementById("board");
+const elTitle = document.getElementById("page-title");
+const elSubtitle = document.getElementById("page-subtitle");
 const elStatus = document.getElementById("status-text");
 const elSubStatus = document.getElementById("substatus-text");
 const elEngineStatus = document.getElementById("engine-status");
 const elMoveList = document.getElementById("move-list");
 const elFen = document.getElementById("fen-text");
 const elThinkTime = document.getElementById("think-time");
+const elBotLabel = document.getElementById("bot-time-label");
+const elRulesTitle = document.getElementById("rules-title");
+const elRulesList = document.getElementById("rules-list");
 const btnUndo = document.getElementById("btn-undo");
 const btnNewGame = document.getElementById("btn-new-game");
 const btnFlip = document.getElementById("btn-flip");
+const btnLang = document.getElementById("btn-lang");
 const modeButtons = document.querySelectorAll("[data-mode]");
 
 function getPhase(fen) {
@@ -127,125 +215,80 @@ function isBotTurn() {
   return false;
 }
 
-function updateEngineBadge(text, ok) {
-  elEngineStatus.textContent = text;
-  elEngineStatus.className = "badge " + (ok ? "badge-ok" : "badge-warn");
+function updateEngineBadge() {
+  if (botReady) {
+    elEngineStatus.textContent = t("engineReady");
+    elEngineStatus.className = "badge badge-ok";
+  } else {
+    elEngineStatus.textContent = t("engineLoading");
+    elEngineStatus.className = "badge badge-warn";
+  }
 }
 
-function connectEngine() {
-  const port = window.location.port ? Number(window.location.port) + 1 : 5016;
-  const code = String(Math.floor(Math.random() * 100000));
-  ws = new WebSocket(`ws://${window.location.hostname}:${port}`);
+function applyI18n() {
+  document.documentElement.lang = lang === "zh" ? "zh-CN" : "en";
+  document.title = t("title");
+  elTitle.textContent = t("title");
+  elSubtitle.textContent = t("subtitle");
+  document.querySelector('[data-mode="you-vs-you"]').textContent =
+    t("modeYouVsYou");
+  document.querySelector('[data-mode="you-vs-bot"]').textContent =
+    t("modeYouVsBot");
+  document.querySelector('[data-mode="bot-vs-you"]').textContent =
+    t("modeBotVsYou");
+  btnNewGame.textContent = t("newGame");
+  btnUndo.textContent = t("undo");
+  btnFlip.textContent = t("flip");
+  elBotLabel.textContent = t("botTime");
+  btnLang.textContent = lang === "zh" ? "English" : "中文";
+  elRulesTitle.textContent = t("rulesTitle");
+  elRulesList.innerHTML = t("rulesList")
+    .map((item) => `<li>${item}</li>`)
+    .join("");
+  updateEngineBadge();
+  render();
+}
 
-  ws.onopen = () => {
-    ws.send(`CONNECT\x10${code}`);
-  };
-
-  ws.onmessage = (ev) => {
-    const raw = ev.data;
-    if (typeof raw !== "string") return;
-    if (!wsReady) {
-      if (raw === code) {
-        wsReady = true;
-        ws.send("READYOK");
-      }
-      return;
-    }
-    const msg = raw.split("\x10");
-    if (msg[0] === "UPDATE_DATA") {
-      ws.send("GET_ENGINE_LIST");
-    } else if (msg[0] === "ENGINE_LIST") {
-      const entries = (msg[1] || "").split("\x01");
-      for (const e of entries) {
-        const parts = e.split(";");
-        if (parts.length === 5 && parts[0]) {
-          engineId = parts[0];
-          engineCmd = parts[1];
-          engineWd = parts[2];
-          engineOptions = parts[4]
-            .split(",")
-            .map((p) => p.split("="))
-            .filter((p) => p.length === 2)
-            .map(([name, current]) => ({ name, current }));
-          break;
-        }
-      }
-      ws.send(
-        `LOAD_ENGINE\x10${engineId}\x10WHITE\x10UCI\x10${engineCmd}\x10${engineWd}\x1015000`,
-      );
-    } else if (
-      msg[0] === "ENGINE_STDOUT" &&
-      msg[1] === engineId &&
-      msg[2] === "WHITE"
-    ) {
-      stdoutBuf += msg[3].replace(/\r\n|\r/g, "\n");
-      let nl;
-      while ((nl = stdoutBuf.indexOf("\n")) >= 0) {
-        const line = stdoutBuf.slice(0, nl).trim();
-        stdoutBuf = stdoutBuf.slice(nl + 1);
-        handleEngineLine(line);
-      }
-    } else if (msg[0] === "ERROR") {
-      updateEngineBadge("Engine Error", false);
-      botReady = false;
+function initWorker() {
+  worker = new Worker("./lib/doublemove.worker.js");
+  worker.onmessage = (ev) => {
+    const data = ev.data || {};
+    if (data.type === "ready") {
+      botReady = true;
+      updateEngineBadge();
+      maybeTriggerNextAction(gameGeneration);
+    } else if (data.type === "result") {
+      if (data.id !== activeSearchId || !botThinking) return;
       botThinking = false;
+      const best = data.bestmove;
+      if (best && best !== "(none)" && best !== "0000" && isBotTurn()) {
+        applyMove(best);
+      } else {
+        render();
+      }
     }
   };
-
-  ws.onclose = () => {
-    wsReady = false;
+  worker.onerror = () => {
     botReady = false;
     botThinking = false;
-    updateEngineBadge("Engine Disconnected", false);
+    elEngineStatus.textContent = t("engineError");
+    elEngineStatus.className = "badge badge-warn";
   };
-}
-
-function sendUci(cmd) {
-  if (ws && wsReady) {
-    ws.send(`POST_MSG\x10${engineId}\x10WHITE\x10${cmd}`);
-  }
-}
-
-let engineLoadingStage = 0; // 0=init, 1=wait_readyok, 2=ready
-function handleEngineLine(line) {
-  if (!line) return;
-  if (engineLoadingStage === 0 && line === "uciok") {
-    engineLoadingStage = 1;
-    for (const opt of engineOptions) {
-      sendUci(`setoption name ${opt.name} value ${opt.current}`);
-    }
-    sendUci(`setoption name UCI_Variant value ${VARIANT}`);
-    sendUci("isready");
-  } else if (engineLoadingStage === 1 && line === "readyok") {
-    engineLoadingStage = 2;
-    ws.send(`ENGINE_READY\x10${engineId}\x10WHITE`);
-    sendUci("ucinewgame");
-    botReady = true;
-    updateEngineBadge("Bot Ready (Native)", true);
-    maybeTriggerNextAction(gameGeneration);
-  } else if (line.startsWith("bestmove")) {
-    const parts = line.split(/\s+/);
-    const best = parts[1];
-    if (!botThinking) return;
-    botThinking = false;
-    if (best && best !== "(none)" && best !== "0000" && isBotTurn()) {
-      applyMove(best);
-    } else {
-      render();
-    }
-  }
 }
 
 function requestBotMove() {
   if (!botReady || botThinking || !isBotTurn()) return;
   botThinking = true;
+  activeSearchId = ++searchSeq;
   const moves = moveHistory.map((m) => m.uci).join(" ");
-  if (moves) {
-    sendUci(`position startpos moves ${moves}`);
-  } else {
-    sendUci("position startpos");
-  }
-  sendUci(`go movetime ${botMoveTime}`);
+  worker.postMessage({
+    id: activeSearchId,
+    type: "search",
+    variant: VARIANT,
+    fen: "",
+    moves,
+    movetime: botMoveTime,
+  });
   render();
 }
 
@@ -354,36 +397,36 @@ function render() {
     const res = board.result();
     elStatus.textContent =
       res === "1-0"
-        ? "Game Over — Red Wins!"
+        ? t("statusOverRed")
         : res === "0-1"
-          ? "Game Over — Black Wins!"
-          : "Game Over — Draw";
+          ? t("statusOverBlack")
+          : t("statusOverDraw");
     elStatus.className = "status-text status-end";
-    elSubStatus.textContent = `Result: ${res}`;
+    elSubStatus.textContent = `${t("resultLabel")}${res}`;
   } else if (phase === "p1") {
-    elStatus.textContent = "Red Double-Move: Advancing to Step 2...";
+    elStatus.textContent = t("statusP1");
     elStatus.className = "status-text status-red";
-    elSubStatus.textContent = "Black mandatory pass";
+    elSubStatus.textContent = t("subP1");
   } else if (phase === "p2") {
     elStatus.textContent = redTurn
       ? isBotTurn()
-        ? "Red Bot Thinking — Step 2 (Soldier only)..."
-        : "Red's Turn — Step 2 (Soldier only)"
-      : "Black's Turn";
+        ? t("statusRedStep2Bot")
+        : t("statusRedStep2Human")
+      : t("statusBlackHuman");
     elStatus.className = "status-text status-step2";
-    elSubStatus.textContent = "Second move must be a Soldier";
+    elSubStatus.textContent = t("subStep2");
   } else if (redTurn) {
     elStatus.textContent = isBotTurn()
-      ? "Red Bot Thinking — Step 1..."
-      : "Red's Turn — Step 1 (Any piece)";
+      ? t("statusRedStep1Bot")
+      : t("statusRedStep1Human");
     elStatus.className = "status-text status-red";
-    elSubStatus.textContent = "Move any piece, then move a Soldier";
+    elSubStatus.textContent = t("subStep1");
   } else {
     elStatus.textContent = isBotTurn()
-      ? "Black Bot Thinking..."
-      : "Black's Turn";
+      ? t("statusBlackBot")
+      : t("statusBlackHuman");
     elStatus.className = "status-text status-black";
-    elSubStatus.textContent = "Standard Xiangqi move";
+    elSubStatus.textContent = t("subBlack");
   }
 
   elFen.textContent = fen;
@@ -394,11 +437,8 @@ function render() {
 function startNewGame(newMode) {
   if (newMode) mode = newMode;
   gameGeneration++;
-  if (botThinking) {
-    sendUci("stop");
-    botThinking = false;
-  }
-  sendUci("ucinewgame");
+  activeSearchId = ++searchSeq;
+  botThinking = false;
   board.delete();
   board = new ffish.Board(VARIANT);
   moveHistory = [];
@@ -420,10 +460,8 @@ function startNewGame(newMode) {
 function undoMove() {
   if (moveHistory.length === 0) return;
   gameGeneration++;
-  if (botThinking) {
-    sendUci("stop");
-    botThinking = false;
-  }
+  activeSearchId = ++searchSeq;
+  botThinking = false;
 
   board.pop();
   moveHistory.pop();
@@ -444,7 +482,10 @@ function undoMove() {
   }
 }
 
-new Module({ locateFile: (f) => "./" + f }).then((loaded) => {
+const mainWasmUrl = new URL("./ffish.wasm", window.location.href).href;
+new Module({
+  locateFile: (f) => (f.endsWith(".wasm") ? mainWasmUrl : "./" + f),
+}).then((loaded) => {
   ffish = loaded;
   board = new ffish.Board(VARIANT);
   cg = Chessground(elBoard, {
@@ -476,10 +517,14 @@ new Module({ locateFile: (f) => "./" + f }).then((loaded) => {
   btnNewGame.addEventListener("click", () => startNewGame());
   btnUndo.addEventListener("click", undoMove);
   btnFlip.addEventListener("click", () => cg.toggleOrientation());
+  btnLang.addEventListener("click", () => {
+    lang = lang === "zh" ? "en" : "zh";
+    applyI18n();
+  });
   elThinkTime.addEventListener("change", () => {
     botMoveTime = parseInt(elThinkTime.value, 10) || 1000;
   });
 
-  render();
-  connectEngine();
+  applyI18n();
+  initWorker();
 });

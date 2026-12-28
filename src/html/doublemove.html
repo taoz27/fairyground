@@ -1,9 +1,9 @@
 <!doctype html>
-<html lang="en">
+<html lang="zh-CN">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Xiangqi Double-Move — Fairy-Stockfish</title>
+    <title>五个兵双步象棋</title>
     <link rel="stylesheet" href="./assets/chessground.css" />
     <link rel="stylesheet" href="./assets/theme-board-xiangqiboard.css" />
     <link rel="stylesheet" href="./assets/theme-piece-x2dhanzi.css" />
@@ -15,7 +15,6 @@
         --text: #e8ecf2;
         --muted: #98a2b3;
         --accent: #3b82f6;
-        --red: #ef4444;
         --amber: #f59e0b;
         --green: #22c55e;
       }
@@ -27,7 +26,8 @@
         min-height: 100vh;
         background: var(--bg);
         color: var(--text);
-        font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+        font-family: system-ui, -apple-system, "PingFang SC", "Microsoft YaHei",
+          "Segoe UI", Roboto, sans-serif;
         display: flex;
         flex-direction: column;
         align-items: center;
@@ -35,7 +35,7 @@
       }
       header {
         width: 100%;
-        max-width: 1040px;
+        max-width: 1080px;
         display: flex;
         flex-wrap: wrap;
         align-items: center;
@@ -45,11 +45,11 @@
       }
       .title-group h1 {
         margin: 0;
-        font-size: 1.25rem;
+        font-size: 1.3rem;
         font-weight: 700;
       }
       .title-group p {
-        margin: 2px 0 0;
+        margin: 3px 0 0;
         font-size: 0.85rem;
         color: var(--muted);
       }
@@ -74,27 +74,15 @@
         color: var(--amber);
         border-color: rgba(245, 158, 11, 0.4);
       }
-      a.nav-link {
-        color: var(--muted);
-        text-decoration: none;
-        font-size: 0.85rem;
-        padding: 6px 10px;
-        border-radius: 8px;
-        border: 1px solid var(--border);
-      }
-      a.nav-link:hover {
-        color: var(--text);
-        border-color: var(--muted);
-      }
       .layout {
         width: 100%;
-        max-width: 1040px;
+        max-width: 1080px;
         display: grid;
-        grid-template-columns: minmax(320px, 580px) minmax(260px, 1fr);
+        grid-template-columns: minmax(320px, 560px) minmax(280px, 1fr);
         gap: 20px;
         align-items: start;
       }
-      @media (max-width: 860px) {
+      @media (max-width: 880px) {
         .layout {
           grid-template-columns: 1fr;
         }
@@ -126,16 +114,22 @@
         padding: 16px;
         display: flex;
         flex-direction: column;
-        gap: 14px;
+        gap: 12px;
       }
       .mode-group {
         display: grid;
-        grid-template-columns: repeat(3, 1fr);
+        grid-template-columns: 1fr;
         gap: 8px;
+      }
+      @media (min-width: 520px) {
+        .mode-group {
+          grid-template-columns: repeat(3, 1fr);
+        }
       }
       button,
       select {
         font: inherit;
+        font-size: 0.86rem;
         color: var(--text);
         background: #282f3b;
         border: 1px solid var(--border);
@@ -195,7 +189,7 @@
         color: var(--muted);
       }
       .move-list {
-        height: 240px;
+        height: 180px;
         overflow-y: auto;
         background: #171b22;
         border: 1px solid var(--border);
@@ -220,6 +214,30 @@
       .move-black {
         color: #93c5fd;
       }
+      .rules-card {
+        background: #171b22;
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        padding: 12px 14px;
+      }
+      .rules-card h2 {
+        margin: 0 0 8px;
+        font-size: 0.95rem;
+        color: var(--text);
+      }
+      .rules-card ul {
+        margin: 0;
+        padding-left: 18px;
+        font-size: 0.82rem;
+        line-height: 1.55;
+        color: var(--muted);
+      }
+      .rules-card li + li {
+        margin-top: 4px;
+      }
+      .rules-card strong {
+        color: var(--text);
+      }
       .fen-box {
         font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
         font-size: 0.72rem;
@@ -235,12 +253,12 @@
   <body>
     <header>
       <div class="title-group">
-        <h1>Xiangqi Double-Move</h1>
-        <p>Red moves twice per turn (2nd move must be a Soldier) vs standard Black Xiangqi</p>
+        <h1 id="page-title">五个兵双步象棋</h1>
+        <p id="page-subtitle"></p>
       </div>
       <div class="header-right">
-        <span id="engine-status" class="badge badge-warn">Connecting Engine...</span>
-        <a class="nav-link" href="./index.html">Full Playground</a>
+        <span id="engine-status" class="badge badge-warn">正在加载本地引擎 (WASM)...</span>
+        <button type="button" id="btn-lang">English</button>
       </div>
     </header>
 
@@ -253,21 +271,21 @@
 
       <section class="sidebar">
         <div class="mode-group">
-          <button type="button" data-mode="you-vs-you">You vs You</button>
-          <button type="button" data-mode="you-vs-bot" class="active">You vs Bot</button>
-          <button type="button" data-mode="bot-vs-you">Bot vs You</button>
+          <button type="button" data-mode="you-vs-you"></button>
+          <button type="button" data-mode="you-vs-bot" class="active"></button>
+          <button type="button" data-mode="bot-vs-you"></button>
         </div>
 
         <div class="status-card">
-          <div id="status-text" class="status-text">Loading...</div>
+          <div id="status-text" class="status-text">加载中...</div>
           <div id="substatus-text" class="substatus-text"></div>
         </div>
 
         <div class="controls">
-          <button type="button" id="btn-new-game">New Game</button>
-          <button type="button" id="btn-undo" disabled>Undo</button>
-          <button type="button" id="btn-flip">Flip</button>
-          <label for="think-time">Bot:</label>
+          <button type="button" id="btn-new-game"></button>
+          <button type="button" id="btn-undo" disabled></button>
+          <button type="button" id="btn-flip"></button>
+          <label id="bot-time-label" for="think-time"></label>
           <select id="think-time">
             <option value="500">0.5s</option>
             <option value="1000" selected>1.0s</option>
@@ -277,6 +295,12 @@
         </div>
 
         <div id="move-list" class="move-list"></div>
+
+        <div class="rules-card">
+          <h2 id="rules-title">规则说明</h2>
+          <ul id="rules-list"></ul>
+        </div>
+
         <div id="fen-text" class="fen-box"></div>
       </section>
     </main>
