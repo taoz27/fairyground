@@ -4,6 +4,12 @@ This is an attempt to have a simple demo and playground for [Fairy-Stockfish](ht
 
 You can see it deployed at: [https://play.fairy-stockfish.org/](https://play.fairy-stockfish.org/)
 
+## Custom Fork Additions (Docker & `xiangqi-doublemove`)
+
+This fork is configured to run alongside [`Fairy-Stockfish`](https://github.com/taoz27/Fairy-Stockfish) in an integrated Docker container:
+- **One-command Docker setup**: From the sibling `Fairy-Stockfish` repository (`xiangqi-doublemove` branch), run `docker compose up -d --build` and open `http://localhost:5015`. The container compiles both the native C++ `stockfish` binary and updated `ffish.js` WASM bindings, and `fairyground` automatically connects and loads `Fairy-Stockfish (Native)` for gameplay and analysis.
+- **`Xiangqi Double-Move` (`xiangqi-doublemove`)**: Registered under **Xiangqi Variants** with Xiangqi board/piece themes, Step 2 status prompts, automatic forced-pass handling in both human-vs-human and analysis modes, and 2-ply undo support.
+
 The site is a progressive web app with a responsive layout for desktop and mobile: it can be installed from the browser ("Install app" / "Add to home screen") and keeps working offline once the engine and assets have been cached. The user interface is styled by `public/assets/app.css`; Most UI themes in `public/assets/theme-ui-*.css` only override its design tokens, but some UI themes contains extra styles like gradients which will have extra contents.
 
 ## Usage
