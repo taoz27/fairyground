@@ -556,8 +556,18 @@ function GetBoardHeight() {
 window.fairyground.BinaryEngineFeature.GetBoardHeight = GetBoardHeight;
 
 function GetBoardPosition() {
-  const fen = document.getElementById("fen").value.trim();
+  let fen = document.getElementById("fen").value.trim();
   const moves = document.getElementById("move").value.trim();
+  if (
+    typeof board !== "undefined" &&
+    board &&
+    typeof board.concealedFen === "function" &&
+    typeof board.hiddenSquares === "function" &&
+    board.hiddenSquares().trim() !== ""
+  ) {
+    fen = board.concealedFen(board.turn() ? "w" : "b");
+    return { fen: fen, moves: "" };
+  }
   return { fen: fen, moves: moves };
 }
 

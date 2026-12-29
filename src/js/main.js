@@ -1908,6 +1908,36 @@ function generatePassTurnNotationSVG(backgroundcolor) {
   return `<svg width="100"height="100"viewBox="0 0 26.458333 26.458333"version="1.1"xmlns="http://www.w3.org/2000/svg"xmlns:svg="http://www.w3.org/2000/svg"><g><ellipse style="fill:${bgcolor};stroke:#000000;stroke-width:1.05833333;stroke-linecap:square;stroke-dasharray:none;stroke-opacity:1;fill-opacity:1"id="background"cx="13.229165"cy="13.229164"rx="11.906248"ry="11.906247"/><path id="foreground"style="fill:#ffffff;fill-opacity:1;stroke:#ffffff;stroke-width:0;stroke-linecap:butt;stroke-linejoin:round;stroke-dasharray:none;stroke-dashoffset:0;stroke-opacity:1;image-rendering:auto"d="m 13.229166,3.9687505 -2.778125,2.7781249 2.778125,2.7781248 V 7.672917 a 5.5562497,5.5562497 0 0 1 5.55625,5.556251 5.5562497,5.5562497 0 0 1 -3.271893,5.06248 l 1.377486,1.377487 a 7.4083326,7.4083326 0 0 0 3.74649,-6.439967 7.4083326,7.4083326 0 0 0 -7.408333,-7.4083344 z m -3.6607575,2.821533 a 7.4083326,7.4083326 0 0 0 -3.7475747,6.4388845 7.4083326,7.4083326 0 0 0 7.4083322,7.408331 v 1.852084 l 2.778125,-2.778125 -2.778125,-2.778125 v 1.852083 A 5.5562497,5.5562497 0 0 1 7.672917,13.229168 5.5562497,5.5562497 0 0 1 10.945171,8.1670469 Z"/></g></svg>`;
 }
 
+function sanitizeJieqiFenForChessground(fen) {
+  if (typeof fen !== "string") return fen;
+  const boardPart = fen.split(" ")[0];
+  return boardPart.replace(/\?/g, "").replace(/\{[^}]*\}/g, "");
+}
+
+function syncJieqiHiddenPieces() {
+  if (!board || typeof board.hiddenSquares !== "function") return;
+  const mainboard = chessgroundContainerEl.getElementsByTagName("cg-board")[0];
+  if (!mainboard) return;
+  const hiddenStr = board.hiddenSquares().trim();
+  const hiddenKeys = new Set(
+    hiddenStr
+      ? hiddenStr
+          .split(/\s+/)
+          .filter(Boolean)
+          .map((sq) => convertSquareToChessgroundXKey(sq))
+      : [],
+  );
+  const pieces = mainboard.getElementsByTagName("piece");
+  for (let i = 0; i < pieces.length; i++) {
+    const pieceEl = pieces[i];
+    if (pieceEl.cgKey && hiddenKeys.has(pieceEl.cgKey)) {
+      pieceEl.classList.add("jieqi-hidden");
+    } else {
+      pieceEl.classList.remove("jieqi-hidden");
+    }
+  }
+}
+
 function initBoard(variant) {
   if (board !== null) board.delete();
   board = new ffish.Board(
@@ -1915,6 +1945,16 @@ function initBoard(variant) {
     ffish.startingFen(variant),
     checkboxFischerRandom.checked,
   );
+  if (
+    typeof board.initJieqi === "function" &&
+    (variant === "jieqi" ||
+      variant === "jieqi-nocross" ||
+      variant === "minijieqi" ||
+      variant === "jieqihouse" ||
+      board.fen().includes("?"))
+  ) {
+    board.initJieqi(variant);
+  }
   console.log(
     "Variant:",
     board.variant(),
@@ -1922,7 +1962,7 @@ function initBoard(variant) {
     board.is960(),
   ); // Figuring out pocket roles from initial FEN
 
-  const fenBoard = board.fen().split(" ")[0];
+  const fenBoard = sanitizeJieqiFenForChessground(board.fen());
   var pocketRoles = undefined;
   resetTimer();
   clearMovesList();
@@ -7203,6 +7243,7 @@ function updatePGNDivision(forceupdate = false) {
 function updateChessground(showresult) {
   closePromotionChoice();
   const boardfenval = board.fen();
+  const cgFenBoard = sanitizeJieqiFenForChessground(boardfenval);
   const boardfenvallist = boardfenval.split(" ");
   currentBoardFen.textContent = boardfenval;
 
@@ -7236,7 +7277,7 @@ function updateChessground(showresult) {
     labelStm.innerText == "undefined"
   ) {
     chessground.set({
-      fen: boardfenval,
+      fen: cgFenBoard,
       check: getCheckSquares(board),
       turnColor: getColor(board),
       movable: {
@@ -7244,6 +7285,7 @@ function updateChessground(showresult) {
         dests: getDests(board),
       },
     });
+    syncJieqiHiddenPieces();
     displayHiddenDroppablePiece(board);
     if (showresult && gametree.CurrentMove.Move.TextAfter) {
       let parsedtext = moveutil.ParseTextActions(
@@ -7268,7 +7310,7 @@ function updateChessground(showresult) {
       chessground.set({ animation: { enabled: false } });
     }
     chessground.set({
-      fen: boardfenval,
+      fen: cgFenBoard,
       check: getCheckSquares(board),
       turnColor: getColor(board),
       movable: {
@@ -7276,6 +7318,7 @@ function updateChessground(showresult) {
         dests: getDests(board),
       },
     });
+    syncJieqiHiddenPieces();
     displayHiddenDroppablePiece(board);
     ApplyVisualEffectToBoard(
       dropdownVisualEffect.value,

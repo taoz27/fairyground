@@ -3094,3 +3094,11 @@ div.ripple-wrapper {
     padding: 18px 16px;
   }
 }
+
+.cg-wrap piece.jieqi-hidden.white {
+  background-image: url("images/pieces/jieqi-back-red.svg") !important;
+}
+
+.cg-wrap piece.jieqi-hidden.black {
+  background-image: url("images/pieces/jieqi-back-black.svg") !important;
+}

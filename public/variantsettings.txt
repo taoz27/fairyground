@@ -139,6 +139,10 @@ manchu|Xiangqi Variants|Manchu Xiangqi|Xiangqi variant where one side has a char
 minixiangqi|Xiangqi Variants|Mini Xiangqi|Compact version of Xiangqi played on a 7×7 board without a river.|http://mlwi.magix.net/bg/minixiangqi.htm
 xiangqihouse|Xiangqi Variants|Xiangqi House|Hybrid variant of Xiangqi and Crazyhouse.|
 crowdedxiangqi|Xiangqi Variants|Crowded Xiangqi|Chinese Chess on half the board (5 × 9 intersections).|https://github.com/fairy-stockfish/Fairy-Stockfish/issues/180
+jieqi|Xiangqi Variants|Jieqi (Mystery Xiangqi)|Xiangqi variant where non-king pieces start face-down and reveal their true identity on their first move; advisors and elephants may cross the river.|https://en.wikipedia.org/wiki/Banqi#Jieqi
+jieqi-nocross|Xiangqi Variants|Jieqi (No-Cross)|Jieqi variant where revealed advisors and elephants remain restricted to the palace and own half.|
+minijieqi|Xiangqi Variants|Mini Jieqi|7×7 Jieqi variant based on Mini Xiangqi.|
+jieqihouse|Xiangqi Variants|Jieqi House|Hybrid variant of Jieqi and Crazyhouse.|
 
 # Janggi Variants: Variants based on Janggi
 janggi|Janggi Variants|Janggi|Korean Chess, similar to Xiangqi but plays much differently. Tournament rules are used.|https://en.wikipedia.org/wiki/Janggi
