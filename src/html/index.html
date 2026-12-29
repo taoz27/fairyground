@@ -4390,14 +4390,27 @@
                   }
                   if (line.startsWith("option")) {
                     if (line.startsWith("option name UCI_Variant")) {
-                      allvariants = line
+                      const engineVariants = line
                         .replace(
                           "option name UCI_Variant type combo default chess var ",
                           "",
                         )
                         .replace(/ var /g, " ")
                         .split(" ")
-                        .sort();
+                        .filter(Boolean);
+                      const ffishVariants =
+                        window.ffishlib &&
+                        typeof window.ffishlib.variants === "function"
+                          ? window.ffishlib.variants().split(" ").filter(Boolean)
+                          : [
+                              "jieqi",
+                              "jieqi-nocross",
+                              "minijieqi",
+                              "jieqihouse",
+                            ];
+                      allvariants = Array.from(
+                        new Set([...engineVariants, ...ffishVariants]),
+                      ).sort();
                       console.log(
                         "Detected UCI_Variant parameter from Fairy-Stockfish. Updating variants and dropdowns...",
                       );
