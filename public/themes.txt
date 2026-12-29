@@ -104,6 +104,10 @@ xiangqi|x2dhanzi,wikim|xiangqiboard
 xiangqihouse|@xiangqi|@xiangqi
 supply|@xiangqi|@xiangqi
 minixiangqi|@xiangqi|minixiangqiboard
+jieqi|@xiangqi|@xiangqi
+jieqi-nocross|@xiangqi|@xiangqi
+jieqihouse|@xiangqi|@xiangqi
+minijieqi|@xiangqi|minixiangqiboard
 
 janggi|janggi|janggiboard
 janggicasual|@janggi|@janggi

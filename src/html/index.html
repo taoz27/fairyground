@@ -2545,17 +2545,28 @@
           }
           $("#gotomovenum").value = count;
 
-          if (fen.length > 0) {
-            stockfish.postMessage(`position fen ${fen} moves ${moves}`);
+          const jieqiPos =
+            typeof window.getEnginePositionForJieqi === "function"
+              ? window.getEnginePositionForJieqi()
+              : null;
+          const engineFen = jieqiPos ? jieqiPos.fen : fen;
+          const engineMoves = jieqiPos ? jieqiPos.moves : moves;
+
+          if (engineFen.length > 0) {
+            stockfish.postMessage(
+              engineMoves.length > 0
+                ? `position fen ${engineFen} moves ${engineMoves}`
+                : `position fen ${engineFen}`,
+            );
           } else {
-            stockfish.postMessage(`position startpos moves ${moves}`);
+            stockfish.postMessage(`position startpos moves ${engineMoves}`);
           }
           const stm = $("#label-stm").innerText;
           if (fge.WebSocketStatus == "CONNECTED") {
             if (fge.analysis_engine) {
               fge.analysis_engine.SetPosition(
-                fen,
-                moves,
+                engineFen,
+                engineMoves,
                 fge.GetBoardWidth(),
                 fge.GetBoardHeight(),
               );
@@ -2567,16 +2578,16 @@
             ) {
               if (fge.first_engine) {
                 fge.first_engine.SetPosition(
-                  fen,
-                  moves,
+                  engineFen,
+                  engineMoves,
                   fge.GetBoardWidth(),
                   fge.GetBoardHeight(),
                 );
               }
               if (fge.second_engine) {
                 fge.second_engine.SetPosition(
-                  fen,
-                  moves,
+                  engineFen,
+                  engineMoves,
                   fge.GetBoardWidth(),
                   fge.GetBoardHeight(),
                 );
@@ -10484,7 +10495,7 @@
                             evalbar.classList.remove("xiangqi");
                             evalbar.classList.remove("shogi");
                             evalbar.classList.remove("janggi");
-                            if (/xiangqi|ucci/i.test(value)) {
+                            if (/xiangqi|jieqi|ucci/i.test(value)) {
                               evalbar.classList.add("xiangqi");
                               mover_color_scheme = "xiangqi";
                             } else if (/shogi|usi/i.test(value)) {

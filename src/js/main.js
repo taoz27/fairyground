@@ -1938,6 +1938,24 @@ function syncJieqiHiddenPieces() {
   }
 }
 
+window.getEnginePositionForJieqi = function () {
+  if (
+    !board ||
+    typeof board.concealedFen !== "function" ||
+    typeof board.hiddenSquares !== "function"
+  ) {
+    return null;
+  }
+  const v = board.variant ? board.variant() : "";
+  if (!v.includes("jieqi") && !board.fen().includes("?")) {
+    return null;
+  }
+  return {
+    fen: board.concealedFen(board.turn() ? "w" : "b"),
+    moves: "",
+  };
+};
+
 function initBoard(variant) {
   if (board !== null) board.delete();
   board = new ffish.Board(
