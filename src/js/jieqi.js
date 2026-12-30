@@ -1,6 +1,7 @@
 const Chessground = require("chessgroundx").Chessground;
 import Module from "ffish-es6";
 
+const ASSET_VER = "20261230-mix";
 let currentVariant = "jieqi"; // "jieqi" | "jieqi-mix"
 const RANKS = [
   "1",
@@ -284,7 +285,7 @@ function applyI18n() {
 }
 
 function initWorker() {
-  worker = new Worker("./lib/jieqi.worker.js");
+  worker = new Worker(`./lib/jieqi.worker.js?v=${ASSET_VER}`);
   worker.onmessage = (ev) => {
     const data = ev.data || {};
     if (data.type === "ready") {
@@ -492,7 +493,8 @@ function undoMove() {
   }
 }
 
-const mainWasmUrl = new URL("./ffish.wasm", window.location.href).href;
+const mainWasmUrl = new URL(`./ffish.wasm?v=${ASSET_VER}`, window.location.href)
+  .href;
 const urlParams = new URLSearchParams(window.location.search);
 if (
   urlParams.get("variant") === "jieqi-mix" ||
@@ -500,6 +502,21 @@ if (
 ) {
   currentVariant = "jieqi-mix";
 }
+variantButtons.forEach((btn) => {
+  btn.classList.toggle("active", btn.dataset.variant === currentVariant);
+  btn.addEventListener("click", () => {
+    const nextVariant = btn.dataset.variant;
+    if (!board) {
+      currentVariant = nextVariant;
+      variantButtons.forEach((b) =>
+        b.classList.toggle("active", b.dataset.variant === currentVariant),
+      );
+      applyI18n();
+      return;
+    }
+    startNewGame(undefined, nextVariant);
+  });
+});
 new Module({
   locateFile: (f) => (f.endsWith(".wasm") ? mainWasmUrl : "./" + f),
 }).then((loaded) => {
@@ -529,12 +546,6 @@ new Module({
     selectable: { enabled: true },
   });
 
-  variantButtons.forEach((btn) => {
-    btn.classList.toggle("active", btn.dataset.variant === currentVariant);
-    btn.addEventListener("click", () =>
-      startNewGame(undefined, btn.dataset.variant),
-    );
-  });
   modeButtons.forEach((btn) => {
     btn.addEventListener("click", () => startNewGame(btn.dataset.mode));
   });

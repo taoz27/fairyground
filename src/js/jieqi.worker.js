@@ -1,7 +1,8 @@
 import Module from "ffish-es6";
 
 let ffish = null;
-const wasmUrl = new URL("../ffish.wasm", self.location.href).href;
+const wasmUrl = new URL("../ffish.wasm?v=20261230-mix", self.location.href)
+  .href;
 
 const readyPromise = new Module({
   locateFile: (file) => (file.endsWith(".wasm") ? wasmUrl : "../" + file),
