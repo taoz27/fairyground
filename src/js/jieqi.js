@@ -1,7 +1,7 @@
 const Chessground = require("chessgroundx").Chessground;
 import Module from "ffish-es6";
 
-const VARIANT = "jieqi";
+let currentVariant = "jieqi"; // "jieqi" | "jieqi-mix"
 const RANKS = [
   "1",
   "2",
@@ -23,9 +23,14 @@ const RANKS = [
 
 const I18N = {
   zh: {
+    variantStandard: "标准揭棋（各自洗牌）",
+    variantMix: "全盘混洗（红黑混洗）",
     title: "标准揭棋",
     subtitle:
-      "非将帅暗子随机洗牌、按原位走法起手翻牌、士象翻开可过河（离线终端算力）",
+      "非将帅暗子各自随机洗牌、按原位走法起手翻牌、士象翻开可过河（离线终端算力）",
+    titleMix: "全盘混洗揭棋",
+    subtitleMix:
+      "除将帅外全部 30 枚红黑棋子全盘随机混洗，己方地盘可能翻出敌子（离线终端算力）",
     modeYouVsYou: "双人对弈 (You vs You)",
     modeYouVsBot: "人机 · 执红先手 (You vs Bot)",
     modeBotVsYou: "人机 · 执黑后手 (Bot vs You)",
@@ -55,11 +60,23 @@ const I18N = {
       "<strong>信息隔离与离线 AI：</strong>本地 WASM 引擎仅看到已翻开明子与剩余暗子池，通过蒙特卡洛（PIMC）采样思考，完全在浏览器离线运行。",
       "<strong>胜负判定：</strong>将死或困毙（无合法着法）判负，长将/三次重复局面依规则判定。",
     ],
+    rulesListMix: [
+      "<strong>全盘混洗开局：</strong>除双方「帅 / 将」明置外，红黑双方其余全部 <strong>30 枚棋子合并随机洗牌</strong>，摆放在全部 30 个暗子初始位置——己方地盘也可能翻出敌方棋子！",
+      "<strong>操控权限：</strong>玩家只能操控<strong>己方地盘上未翻开的暗子</strong>，以及<strong>全盘已翻开的己方棋子</strong>；若翻出敌方棋子，该子立即归敌方所有。",
+      "<strong>原位走法与士象过河：</strong>暗子第一步按所在格位原位走法行棋并翻开；翻开后的「仕 / 士」与「相 / 象」均可过河全盘活动。",
+      "<strong>自杀翻牌判定：</strong>若行棋翻出的敌方棋子当场直接攻击己方将/帅，对方可立即吃将获胜。",
+      "<strong>信息隔离与离线 AI：</strong>本地 WASM 引擎同样不知道暗子颜色与子力，按全盘剩余红黑暗子池进行 PIMC 采样思考，完全在浏览器离线运行。",
+    ],
   },
   en: {
+    variantStandard: "Standard Jieqi",
+    variantMix: "Mix-Color Jieqi",
     title: "Standard Jieqi (Mystery Xiangqi)",
     subtitle:
-      "Face-down shuffled army, move by starting square to reveal, revealed Advisors & Elephants cross the river (Offline WASM)",
+      "Face-down shuffled army per side, move by starting square to reveal, revealed Advisors & Elephants cross the river (Offline WASM)",
+    titleMix: "Mix-Color Jieqi (Full-Board Shuffle)",
+    subtitleMix:
+      "All 30 non-king Red & Black pieces shuffled together across both sides — your own territory may reveal enemy pieces! (Offline WASM)",
     modeYouVsYou: "You vs You",
     modeYouVsBot: "You vs Bot",
     modeBotVsYou: "Bot vs You",
@@ -88,6 +105,13 @@ const I18N = {
       "<strong>Unrestricted Advisors & Elephants:</strong> Once revealed, Advisors may leave the palace and Elephants may cross the river.",
       "<strong>Fair Offline AI:</strong> The local WASM engine receives only the concealed FEN and remaining hidden pool, using PIMC sampling entirely on your device.",
       "<strong>Win / Loss:</strong> Checkmate or stalemate (no legal moves) loses.",
+    ],
+    rulesListMix: [
+      "<strong>Full-Board Mixed Shuffle:</strong> Both Kings start face-up, while all other <strong>30 Red & Black pieces are shuffled together</strong> across all 30 concealed squares — flipping a piece on your own side may reveal an enemy piece!",
+      "<strong>Control Rules:</strong> You may only move <strong>unrevealed pieces on your own side</strong> and <strong>already-revealed pieces of your own color</strong>; any revealed enemy piece belongs to the opponent.",
+      "<strong>Move & Unrestricted Reveal:</strong> Concealed pieces move by their starting square on their first move and flip on landing; revealed Advisors & Elephants may cross the river.",
+      "<strong>Self-Check Reveal:</strong> If you flip an enemy piece that immediately attacks your own King, the opponent wins immediately.",
+      "<strong>Fair Offline AI:</strong> The local WASM engine samples from the combined Red & Black remaining hidden pool via PIMC, running 100% offline on your device.",
     ],
   },
 };
@@ -178,6 +202,7 @@ const btnUndo = document.getElementById("btn-undo");
 const btnNewGame = document.getElementById("btn-new-game");
 const btnFlip = document.getElementById("btn-flip");
 const btnLang = document.getElementById("btn-lang");
+const variantButtons = document.querySelectorAll("[data-variant]");
 const modeButtons = document.querySelectorAll("[data-mode]");
 
 function isHumanTurn() {
@@ -230,10 +255,15 @@ function syncHiddenPieces() {
 }
 
 function applyI18n() {
+  const isMix = currentVariant === "jieqi-mix";
   document.documentElement.lang = lang === "zh" ? "zh-CN" : "en";
-  document.title = t("title");
-  elTitle.textContent = t("title");
-  elSubtitle.textContent = t("subtitle");
+  document.title = t(isMix ? "titleMix" : "title");
+  elTitle.textContent = t(isMix ? "titleMix" : "title");
+  elSubtitle.textContent = t(isMix ? "subtitleMix" : "subtitle");
+  document.querySelector('[data-variant="jieqi"]').textContent =
+    t("variantStandard");
+  document.querySelector('[data-variant="jieqi-mix"]').textContent =
+    t("variantMix");
   document.querySelector('[data-mode="you-vs-you"]').textContent =
     t("modeYouVsYou");
   document.querySelector('[data-mode="you-vs-bot"]').textContent =
@@ -246,7 +276,7 @@ function applyI18n() {
   elBotLabel.textContent = t("botTime");
   btnLang.textContent = lang === "zh" ? "English" : "中文";
   elRulesTitle.textContent = t("rulesTitle");
-  elRulesList.innerHTML = t("rulesList")
+  elRulesList.innerHTML = t(isMix ? "rulesListMix" : "rulesList")
     .map((item) => `<li>${item}</li>`)
     .join("");
   updateEngineBadge();
@@ -288,7 +318,7 @@ function requestBotMove() {
   worker.postMessage({
     type: "search",
     id: activeSearchId,
-    variant: VARIANT,
+    variant: currentVariant,
     fen: concealedFen,
     moves: "",
     movetime: botMoveTime,
@@ -414,16 +444,20 @@ function render() {
   renderMoveList();
 }
 
-function startNewGame(newMode) {
+function startNewGame(newMode, newVariant) {
   if (newMode) mode = newMode;
+  if (newVariant) currentVariant = newVariant;
   gameGeneration++;
   activeSearchId = ++searchSeq;
   botThinking = false;
   board.delete();
-  board = new ffish.Board(VARIANT);
-  board.initJieqi(VARIANT);
+  board = new ffish.Board(currentVariant);
+  board.initJieqi(currentVariant);
   moveHistory = [];
 
+  variantButtons.forEach((btn) => {
+    btn.classList.toggle("active", btn.dataset.variant === currentVariant);
+  });
   modeButtons.forEach((btn) => {
     btn.classList.toggle("active", btn.dataset.mode === mode);
   });
@@ -434,7 +468,7 @@ function startNewGame(newMode) {
     cg.set({ orientation: "white" });
   }
 
-  render();
+  applyI18n();
   maybeTriggerNextAction(gameGeneration);
 }
 
@@ -459,15 +493,22 @@ function undoMove() {
 }
 
 const mainWasmUrl = new URL("./ffish.wasm", window.location.href).href;
+const urlParams = new URLSearchParams(window.location.search);
+if (
+  urlParams.get("variant") === "jieqi-mix" ||
+  urlParams.get("mode") === "mix"
+) {
+  currentVariant = "jieqi-mix";
+}
 new Module({
   locateFile: (f) => (f.endsWith(".wasm") ? mainWasmUrl : "./" + f),
 }).then((loaded) => {
   ffish = loaded;
-  board = new ffish.Board(VARIANT);
-  board.initJieqi(VARIANT);
+  board = new ffish.Board(currentVariant);
+  board.initJieqi(currentVariant);
   cg = Chessground(elBoard, {
     dimensions: { width: 9, height: 10 },
-    variant: VARIANT,
+    variant: currentVariant,
     fen: sanitizeFenForCg(board.fen()),
     orientation: "white",
     coordinates: true,
@@ -488,6 +529,12 @@ new Module({
     selectable: { enabled: true },
   });
 
+  variantButtons.forEach((btn) => {
+    btn.classList.toggle("active", btn.dataset.variant === currentVariant);
+    btn.addEventListener("click", () =>
+      startNewGame(undefined, btn.dataset.variant),
+    );
+  });
   modeButtons.forEach((btn) => {
     btn.addEventListener("click", () => startNewGame(btn.dataset.mode));
   });

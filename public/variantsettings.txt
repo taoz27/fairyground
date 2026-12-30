@@ -140,6 +140,7 @@ minixiangqi|Xiangqi Variants|Mini Xiangqi|Compact version of Xiangqi played on a
 xiangqihouse|Xiangqi Variants|Xiangqi House|Hybrid variant of Xiangqi and Crazyhouse.|
 crowdedxiangqi|Xiangqi Variants|Crowded Xiangqi|Chinese Chess on half the board (5 × 9 intersections).|https://github.com/fairy-stockfish/Fairy-Stockfish/issues/180
 jieqi|Xiangqi Variants|Jieqi (Mystery Xiangqi)|Xiangqi variant where non-king pieces start face-down and reveal their true identity on their first move; advisors and elephants may cross the river.|https://en.wikipedia.org/wiki/Banqi#Jieqi
+jieqi-mix|Xiangqi Variants|Jieqi (Mix-Color Shuffle)|Jieqi variant where all 30 non-king Red and Black pieces are shuffled together across both sides.|
 jieqi-nocross|Xiangqi Variants|Jieqi (No-Cross)|Jieqi variant where revealed advisors and elephants remain restricted to the palace and own half.|
 minijieqi|Xiangqi Variants|Mini Jieqi|7×7 Jieqi variant based on Mini Xiangqi.|
 jieqihouse|Xiangqi Variants|Jieqi House|Hybrid variant of Jieqi and Crazyhouse.|

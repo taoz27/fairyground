@@ -128,12 +128,22 @@
         flex-direction: column;
         gap: 12px;
       }
+      .variant-group {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 8px;
+      }
       .mode-group {
         display: grid;
         grid-template-columns: 1fr;
         gap: 8px;
       }
       @media (min-width: 520px) {
+        .variant-group {
+          display: grid;
+          grid-template-columns: repeat(2, 1fr);
+          gap: 8px;
+        }
         .mode-group {
           grid-template-columns: repeat(3, 1fr);
         }
@@ -281,6 +291,12 @@
         </div>
       </div>
       <section class="sidebar">
+        <div class="variant-group">
+          <button type="button" data-variant="jieqi" class="active">
+            标准揭棋
+          </button>
+          <button type="button" data-variant="jieqi-mix">全盘混洗</button>
+        </div>
         <div class="mode-group">
           <button type="button" data-mode="you-vs-you"></button>
           <button type="button" data-mode="you-vs-bot" class="active"></button>

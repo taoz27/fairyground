@@ -105,6 +105,7 @@ xiangqihouse|@xiangqi|@xiangqi
 supply|@xiangqi|@xiangqi
 minixiangqi|@xiangqi|minixiangqiboard
 jieqi|@xiangqi|@xiangqi
+jieqi-mix|@xiangqi|@xiangqi
 jieqi-nocross|@xiangqi|@xiangqi
 jieqihouse|@xiangqi|@xiangqi
 minijieqi|@xiangqi|minixiangqiboard
